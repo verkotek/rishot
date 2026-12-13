@@ -72,6 +72,7 @@ Quickshell is in the official repos on Arch (extra), Fedora 44+, Void, and Debia
 | Hyprland | yes | yes | yes |
 | Sway | yes | yes | yes |
 | Niri | yes | yes | floating windows only |
+| Umbriel | yes | yes | yes |
 | KDE Plasma (KWin) | yes | yes | no |
 | Wayfire / COSMIC / river | yes | yes | region + monitor only |
 
