@@ -210,6 +210,36 @@ function parseNiri(windowsJson, workspacesJson, outputsJson) {
     return rects;
 }
 
+/**
+ * Parse `umbriel windows --json` output into global window rects.
+ *
+ * Umbriel reports each window's global geometry (`x`, `y`, `w`, `h`) directly,
+ * so rects map straight through. Invisible and minimized windows are skipped;
+ * the focused window receives the smallest z, all others are ordered by a
+ * counter. Region and monitor selection never use this list, so they are
+ * unaffected.
+ *
+ * @param {string} windowsJson Raw stdout of `umbriel windows --json`.
+ * @returns {Array<{x: number, y: number, w: number, h: number, z: number}>}
+ */
+function parseUmbriel(windowsJson) {
+    var rects = [];
+    try {
+        var windows = JSON.parse(windowsJson);
+        var counter = 1;
+        for (var i = 0; i < windows.length; i++) {
+            var win = windows[i];
+            if (!win || win.visible === false || win.minimized) continue;
+            if (!(win.w > 0) || !(win.h > 0)) continue;
+            if (typeof win.x !== "number" || typeof win.y !== "number") continue;
+            rects.push({ x: win.x, y: win.y, w: win.w, h: win.h, z: win.focused ? 0 : counter++ });
+        }
+    } catch (e) {
+        return [];
+    }
+    return rects;
+}
+
 if (typeof module !== "undefined" && module.exports) {
-    module.exports = { parseHyprland, parseSway, parseNiri };
+    module.exports = { parseHyprland, parseSway, parseNiri, parseUmbriel };
 }
