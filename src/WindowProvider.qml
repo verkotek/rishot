@@ -7,7 +7,7 @@ import "lib/providers.js" as Providers
  * Detects the running Wayland compositor and enumerates its windows in global
  * coordinates for region-mode window-snap.
  *
- * Supports Hyprland, Sway and Niri via their CLI query tools. On any other
+ * Supports Hyprland, Sway, Niri and Umbriel via their CLI query tools. On any other
  * compositor, or on a query failure, it emits an empty list so region and
  * monitor selection keep working unaffected. The result is delivered through
  * `windowsReady` after `refresh()` completes the underlying queries.
@@ -16,7 +16,7 @@ Item {
     id: provider
 
     /**
-     * Detected compositor: "hyprland", "sway", "niri" or "none".
+     * Detected compositor: "hyprland", "sway", "niri", "umbriel" or "none".
      * Resolved from compositor-specific environment variables, with
      * XDG_CURRENT_DESKTOP as a secondary hint.
      */
@@ -24,10 +24,12 @@ Item {
         if (Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")) return "hyprland";
         if (Quickshell.env("SWAYSOCK")) return "sway";
         if (Quickshell.env("NIRI_SOCKET")) return "niri";
-        var desktop = (Quickshell.env("XDG_CURRENT_DESKTOP") || "").toLowerCase();
+        var desktop = ((Quickshell.env("XDG_CURRENT_DESKTOP") || "") + " "
+            + (Quickshell.env("XDG_SESSION_DESKTOP") || "")).toLowerCase();
         if (desktop.indexOf("hyprland") !== -1) return "hyprland";
         if (desktop.indexOf("sway") !== -1) return "sway";
         if (desktop.indexOf("niri") !== -1) return "niri";
+        if (desktop.indexOf("umbriel") !== -1) return "umbriel";
         return "none";
     }
 
@@ -45,6 +47,7 @@ Item {
         if (kind === "hyprland") hyprMonitorsProc.running = true;
         else if (kind === "sway") swayProc.running = true;
         else if (kind === "niri") niriWindowsProc.running = true;
+        else if (kind === "umbriel") umbrielWindowsProc.running = true;
         else provider.windowsReady([]);
     }
 
@@ -95,6 +98,16 @@ Item {
         onExited: (code) => {
             if (code !== 0) { provider.windowsReady([]); return; }
             niriOutputsProc.running = true;
+        }
+    }
+
+    Process {
+        id: umbrielWindowsProc
+        command: ["umbriel", "windows", "--json"]
+        stdout: StdioCollector { id: umbrielWindowsOut }
+        onExited: (code) => {
+            if (code !== 0) { provider.windowsReady([]); return; }
+            provider.windowsReady(Providers.parseUmbriel(umbrielWindowsOut.text));
         }
     }
 
